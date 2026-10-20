@@ -9,7 +9,7 @@ import { TourDetailContent } from "@/components/tours/tour-detail-content";
 import { TourDetailHero } from "@/components/tours/tour-detail-hero";
 import { TourGallery } from "@/components/tours/tour-gallery";
 import { ArrowRightIcon } from "@/components/ui/icons";
-import { extractEntityMetadata, getRelatedPackages, getRelatedPosts, getTour } from "@/lib/wordpress/client";
+import { extractEntityMetadata, getRelatedPackages, getRelatedPosts, getTour, getTours } from "@/lib/wordpress/client";
 import type { Tour } from "@/lib/wordpress/types";
 
 type TourDetailPageProps = {
@@ -35,7 +35,26 @@ function formatPrice(price?: string | number): string {
   return num.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 }
 
-export const revalidate = 300;
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  try {
+    const tours = await getTours(100);
+    const params: { slug: string }[] = [];
+    for (const tour of tours) {
+      if (tour.slug) {
+        params.push({ slug: String(tour.slug) });
+      }
+      if (tour.id) {
+        params.push({ slug: String(tour.id) });
+      }
+    }
+    return params;
+  } catch (error) {
+    console.error("Failed to generate static params for tours:", error);
+    return [];
+  }
+}
 
 export async function generateMetadata({ params }: TourDetailPageProps): Promise<Metadata> {
   const { slug } = await params;

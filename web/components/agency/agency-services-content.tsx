@@ -15,6 +15,7 @@ import {
   ShieldIcon,
   ClockIcon,
 } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 
 export function AgencyServicesContent() {
   const [formData, setFormData] = useState({
@@ -41,15 +42,12 @@ export function AgencyServicesContent() {
     setErrorMsg("");
 
     try {
-      const res = await fetch("/api/forms/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: `${formData.agency_name} - ${formData.contact_person}`.trim(),
-          email: formData.email,
-          phone: formData.phone,
-          subject: `Richiesta Agency Services: ${formData.service_type}`,
-          details: `
+      const res = await submitForm("contact", {
+        name: `${formData.agency_name} - ${formData.contact_person}`.trim(),
+        email: formData.email,
+        phone: formData.phone,
+        subject: `Richiesta Agency Services: ${formData.service_type}`,
+        details: `
 Richiesta Agency Services:
 - Agenzia: ${formData.agency_name}
 - Referente: ${formData.contact_person}
@@ -59,8 +57,7 @@ Richiesta Agency Services:
 - Data Ritorno: ${formData.return_date || "Solo andata"}
 - Numero Passeggeri: ${formData.passengers}
 - Note/Richieste: ${formData.notes}
-          `.trim(),
-        }),
+        `.trim(),
       });
 
       if (!res.ok) {

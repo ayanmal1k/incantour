@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useId, useRef, useState } from "react";
+import React, { Suspense, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   CheckCircleIcon,
   ChevronDownIcon,
@@ -14,6 +15,7 @@ import {
   TagIcon,
   UsersIcon,
 } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 import type { Tour } from "@/lib/wordpress/types";
 
 interface BookingFormProps {
@@ -38,24 +40,44 @@ export function BookingForm({
   initialPrice,
 }: BookingFormProps) {
   const formId = useId();
+  const searchParams = useSearchParams();
 
-  // Find tour if initialTourId was passed
+  const queryTour = searchParams?.get("tour") || initialTourId || "";
+  const queryQuantityStr = searchParams?.get("quantity");
+  const queryQuantity = queryQuantityStr ? parseInt(queryQuantityStr, 10) : initialQuantity;
+
+  // Find tour if initialTourId or query param was passed
   const initialSelectedTour = initialTours.find(
     (t) =>
-      String(t.id) === String(initialTourId) ||
-      t.slug === String(initialTourId)
+      String(t.id) === String(queryTour) ||
+      t.slug === String(queryTour)
   );
 
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     phone: "",
-    tourId: initialSelectedTour ? String(initialSelectedTour.id) : (initialTourId || ""),
+    tourId: initialSelectedTour ? String(initialSelectedTour.id) : (queryTour || ""),
     date: "",
-    quantity: initialQuantity && initialQuantity > 0 ? initialQuantity : 1,
+    quantity: queryQuantity && queryQuantity > 0 ? queryQuantity : 1,
     message: "",
     website: "", // honeypot
   });
+
+  useEffect(() => {
+    if (queryTour) {
+      const match = initialTours.find(
+        (t) => String(t.id) === String(queryTour) || t.slug === String(queryTour)
+      );
+      if (match) {
+        setFormData((prev) => ({
+          ...prev,
+          tourId: String(match.id),
+          quantity: queryQuantity && queryQuantity > 0 ? queryQuantity : prev.quantity,
+        }));
+      }
+    }
+  }, [queryTour, queryQuantity, initialTours]);
 
   const [couponCode, setCouponCode] = useState("");
   const [discountPercent, setDiscountPercent] = useState<number>(0);
@@ -201,11 +223,7 @@ export function BookingForm({
     };
 
     try {
-      const response = await fetch("/api/forms/booking", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const response = await submitForm("booking", payload);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);

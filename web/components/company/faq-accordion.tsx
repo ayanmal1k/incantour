@@ -13,13 +13,15 @@ export function FaqAccordion({ initialFaqs }: { initialFaqs: FAQItem[] }) {
   const baseId = useId();
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  // Fetch from the WordPress endpoint as legacy faq.html did, falling back to initial FAQs
+  // If initial FAQs are provided at build time, use them directly; otherwise try fetching from WordPress
   useEffect(() => {
+    if (initialFaqs && initialFaqs.length > 0) return;
     let isMounted = true;
     async function loadFaqs() {
       try {
         setIsLoading(true);
-        const res = await fetch("/api/wordpress/faqs");
+        const wpUrl = (process.env.NEXT_PUBLIC_WORDPRESS_URL || "https://staging.incantour.it/wordpress").replace(/\/$/, "");
+        const res = await fetch(`${wpUrl}/wp-json/tourism/v1/faqs`);
         if (res.ok) {
           const data = await res.json();
           if (isMounted && Array.isArray(data) && data.length > 0) {
@@ -37,7 +39,7 @@ export function FaqAccordion({ initialFaqs }: { initialFaqs: FAQItem[] }) {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [initialFaqs]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredFaqs = faqs.filter((faq) => {

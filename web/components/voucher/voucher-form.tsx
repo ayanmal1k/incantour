@@ -4,6 +4,7 @@ import React, { useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { CheckIcon, GiftIcon, InfoIcon, ShieldIcon } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 
 interface VoucherFormProps {
   initialValue?: number;
@@ -144,11 +145,7 @@ export function VoucherForm({ initialValue = 100 }: VoucherFormProps) {
     };
 
     try {
-      const response = await fetch("/api/forms/gift-voucher", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const response = await submitForm("gift-voucher", payload);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);

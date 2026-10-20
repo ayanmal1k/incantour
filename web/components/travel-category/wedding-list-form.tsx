@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { GiftIcon, HeartIcon, PaperPlaneIcon } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 
 export function WeddingListForm() {
   const [formData, setFormData] = useState({
@@ -28,17 +29,13 @@ export function WeddingListForm() {
     setErrorMsg(null);
 
     try {
-      const response = await fetch("/api/forms/wedding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          phone: formData.phone,
-          sposi: formData.sposi_names,
-          message: formData.message,
-          source: "Viaggi di Nozze - Lista Nozze",
-        }),
+      const response = await submitForm("wedding", {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        sposi: formData.sposi_names,
+        message: formData.message,
+        source: "Viaggi di Nozze - Lista Nozze",
       });
 
       if (!response.ok) {

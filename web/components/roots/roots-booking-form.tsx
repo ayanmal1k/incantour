@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { UserCheckIcon, MapPinIcon, HandsIcon, SendIcon, Loader2Icon, TreeIcon } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 
 const ACTIVITIES_LIST = [
   "Ricerca della storia del cognome",
@@ -81,11 +82,7 @@ export function RootsBookingForm() {
     };
 
     try {
-      const res = await fetch("/api/forms/roots", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const res = await submitForm("roots", payload);
 
       if (!res.ok) {
         throw new Error(`Server returned status ${res.status}`);

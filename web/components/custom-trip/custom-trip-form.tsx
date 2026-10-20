@@ -20,6 +20,7 @@ import {
   SparklesIcon,
   UsersIcon,
 } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 
 export type TripType = "incoming" | "outgoing";
 
@@ -211,11 +212,7 @@ export function CustomTripForm() {
         website: formData.website, // honeypot
       };
 
-      const res = await fetch("/api/forms/custom-trip", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const res = await submitForm("custom-trip", payload);
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));

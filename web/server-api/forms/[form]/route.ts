@@ -20,6 +20,10 @@ function isFormName(value: string): value is FormName {
   return value in formTargets;
 }
 
+export function generateStaticParams() {
+  return Object.keys(formTargets).map((form) => ({ form }));
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ form: string }> }

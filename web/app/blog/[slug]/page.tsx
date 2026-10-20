@@ -53,7 +53,26 @@ function estimateReadingTime(text: string): string {
   return `${minutes} min di lettura`;
 }
 
-export const revalidate = 300;
+export const dynamicParams = false;
+
+export async function generateStaticParams() {
+  try {
+    const posts = await getPosts(100);
+    const params: { slug: string }[] = [];
+    for (const post of posts) {
+      if (post.slug) {
+        params.push({ slug: String(post.slug) });
+      }
+      if (post.id) {
+        params.push({ slug: String(post.id) });
+      }
+    }
+    return params;
+  } catch (error) {
+    console.error("Failed to generate static params for blog:", error);
+    return [];
+  }
+}
 
 export async function generateMetadata({
   params,

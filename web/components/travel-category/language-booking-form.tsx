@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { GraduationCapIcon, PaperPlaneIcon, SlidersIcon } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 
 export function LanguageBookingForm() {
   const [formData, setFormData] = useState({
@@ -25,15 +26,12 @@ export function LanguageBookingForm() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/forms/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          phone: formData.phone,
-          subject: "Prenotazione Percorso di Lingua e Cultura Italiana",
-          message: `
+      const response = await submitForm("contact", {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        subject: "Prenotazione Percorso di Lingua e Cultura Italiana",
+        message: `
 Nazionalità: ${formData.nationality}
 Periodo richiesto: ${formData.period}
 Livello di italiano: ${formData.level}
@@ -42,8 +40,7 @@ Percorso Tailor-Made:
 - Durata: ${formData.duration || "Non specificata"}
 - Numero partecipanti: ${formData.participants}
 - Tutor CILS richiesto: ${formData.cils_tutor ? "Sì" : "No"}
-          `.trim(),
-        }),
+        `.trim(),
       });
 
       if (!response.ok) {

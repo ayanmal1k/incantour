@@ -3,6 +3,7 @@
 import React, { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { CheckIcon, HeartIcon, ShieldIcon } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 
 const PRESET_AMOUNTS = [10, 25, 50, 100, 200];
 
@@ -121,11 +122,7 @@ export function DonationForm() {
     };
 
     try {
-      const response = await fetch("/api/forms/donation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const response = await submitForm("donation", payload);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);

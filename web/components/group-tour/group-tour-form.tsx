@@ -10,6 +10,7 @@ import {
   Loader2Icon,
   CheckCircleIcon,
 } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 
 const ENTITY_TYPES = ["CRAL", "AGENZIA", "Network", "Associazione", "Privato / Altro"];
 
@@ -133,11 +134,7 @@ export function GroupTourForm({
     };
 
     try {
-      const res = await fetch("/api/forms/group", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const res = await submitForm("group", payload);
 
       if (!res.ok) {
         throw new Error(`Server returned ${res.status}`);

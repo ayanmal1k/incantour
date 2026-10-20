@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-
+import { Suspense } from "react";
 import { BlogCard } from "@/components/blog-card";
 import { BlogHero } from "@/components/blog/blog-hero";
+import { BlogIdRedirect } from "@/components/blog/blog-id-redirect";
 import { getPosts } from "@/lib/wordpress/client";
 import { getSiteUrl } from "@/lib/site";
 
-export const revalidate = 300;
+export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "Blog & Storie di Viaggio - IncanTour",
@@ -25,16 +25,7 @@ export const metadata: Metadata = {
   },
 };
 
-type BlogPageProps = {
-  searchParams: Promise<{ id?: string }>;
-};
-
-export default async function BlogIndexPage({ searchParams }: BlogPageProps) {
-  const { id } = await searchParams;
-  if (id) {
-    redirect(`/blog/${id}`);
-  }
-
+export default async function BlogIndexPage() {
   const posts = await getPosts(18);
 
   const jsonLd = {
@@ -67,6 +58,9 @@ export default async function BlogIndexPage({ searchParams }: BlogPageProps) {
       />
 
       <main className="min-h-screen bg-slate-50 pb-28">
+        <Suspense fallback={null}>
+          <BlogIdRedirect />
+        </Suspense>
         {/* Hero Section */}
         <BlogHero />
 

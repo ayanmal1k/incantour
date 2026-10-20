@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { CheckCircleIcon, Loader2Icon, MailIcon, MapPinIcon, PaperPlaneIcon, PhoneIcon } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 
 interface FormErrors {
   firstname?: string;
@@ -106,11 +107,7 @@ export function ContactForm() {
     };
 
     try {
-      const response = await fetch("/api/forms/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
+      const response = await submitForm("contact", payload);
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);

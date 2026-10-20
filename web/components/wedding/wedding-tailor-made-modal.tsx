@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { CheckCircleIcon, SparklesIcon, XIcon, Loader2Icon } from "@/components/ui/icons";
+import { submitForm } from "@/lib/forms/client-submit";
 
 export function WeddingTailorMadeModal({
   isOpen,
@@ -30,11 +31,7 @@ export function WeddingTailorMadeModal({
     setErrorMessage("");
 
     try {
-      const res = await fetch("/api/forms/wedding", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
+      const res = await submitForm("wedding", formData);
 
       if (!res.ok) {
         throw new Error("Si è verificato un errore durante l'invio.");

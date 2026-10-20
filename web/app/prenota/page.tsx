@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { BookingFeatures } from "@/components/booking/booking-features";
 import { BookingForm } from "@/components/booking/booking-form";
 import { ClockIcon, PhoneIcon, ShieldIcon } from "@/components/ui/icons";
@@ -8,7 +9,7 @@ import { getSiteUrl, siteName } from "@/lib/site";
 import { getTours } from "@/lib/wordpress/client";
 import type { Tour } from "@/lib/wordpress/types";
 
-export const revalidate = 300;
+export const dynamic = "force-static";
 
 export const metadata: Metadata = {
   title: "Prenota il Tuo Tour - IncanTour | Esperienze e Viaggi su Misura",
@@ -31,20 +32,7 @@ export const metadata: Metadata = {
   },
 };
 
-interface PrenotaPageProps {
-  searchParams: Promise<{
-    tour?: string;
-    quantity?: string;
-    price?: string;
-  }>;
-}
-
-export default async function PrenotaPage({ searchParams }: PrenotaPageProps) {
-  const resolvedParams = await searchParams;
-  const tourParam = resolvedParams.tour;
-  const quantityParam = resolvedParams.quantity ? parseInt(resolvedParams.quantity, 10) : undefined;
-  const priceParam = resolvedParams.price ? parseFloat(resolvedParams.price) : undefined;
-
+export default async function PrenotaPage() {
   let tours: Tour[] = [];
   try {
     tours = await getTours(50);
@@ -139,12 +127,9 @@ export default async function PrenotaPage({ searchParams }: PrenotaPageProps) {
         </section>
 
         {/* Booking Form Section */}
-        <BookingForm
-          initialTours={tours}
-          initialTourId={tourParam}
-          initialQuantity={quantityParam}
-          initialPrice={priceParam}
-        />
+        <Suspense fallback={<div className="py-16 text-center text-gray-500 font-medium">Caricamento modulo di prenotazione...</div>}>
+          <BookingForm initialTours={tours} />
+        </Suspense>
 
         {/* Value Proposition Features */}
         <BookingFeatures />
