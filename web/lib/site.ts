@@ -70,5 +70,5 @@ export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "it";
 
 export function getSiteUrl() {
-  return new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000");
+  return new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://incantour.it");
 }
