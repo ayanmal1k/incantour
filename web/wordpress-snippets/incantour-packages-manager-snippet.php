@@ -976,8 +976,172 @@ function incantour_get_stripe_keys() {
     );
 }
 
+function incantour_create_full_sample_package() {
+    $slug = 'demo-costiera-amalfitana-experience-completa';
+    $existing = get_posts(array(
+        'post_type'      => 'tour_package',
+        'name'           => $slug,
+        'post_status'    => array('publish', 'draft', 'pending', 'future'),
+        'posts_per_page' => 1,
+    ));
+
+    $post_args = array(
+        'post_type'    => 'tour_package',
+        'post_title'   => 'Costiera Amalfitana & Degustazione in Vigna — Experience Completa (Demo)',
+        'post_name'    => $slug,
+        'post_status'  => 'publish',
+        'post_content' => '<p>Un percorso esclusivo tra i sentieri panoramici della Costiera Amalfitana e una storica cantina terrazzata di Ravello, pensato per testare tutte le nuove funzionalità del Packages Manager IncanTour.</p>',
+    );
+
+    if (!empty($existing)) {
+        $post_args['ID'] = $existing[0]->ID;
+        $post_id = wp_update_post($post_args, true);
+    } else {
+        $post_id = wp_insert_post($post_args, true);
+    }
+
+    if (is_wp_error($post_id) || !$post_id) {
+        return $post_id;
+    }
+
+    // Tassonomia multi-località
+    $loc_names = array('Campania', 'Costiera Amalfitana', 'Ravello', 'Amalfi');
+    $term_ids  = array();
+    foreach ($loc_names as $loc_name) {
+        $term = term_exists($loc_name, 'tour_location');
+        if (!$term) {
+            $term = wp_insert_term($loc_name, 'tour_location');
+        }
+        if (!is_wp_error($term) && !empty($term['term_id'])) {
+            $term_ids[] = intval($term['term_id']);
+        }
+    }
+    if (!empty($term_ids)) {
+        wp_set_object_terms($post_id, $term_ids, 'tour_location');
+    }
+
+    // Immagini dalla Media Library reale del sito
+    $images = get_posts(array(
+        'post_type'      => 'attachment',
+        'post_mime_type' => 'image',
+        'post_status'    => 'inherit',
+        'posts_per_page' => 5,
+        'orderby'        => 'ID',
+        'order'          => 'DESC',
+        'fields'         => 'ids',
+    ));
+    $gallery_ids = !empty($images) ? array_map('intval', $images) : array();
+    if (!empty($gallery_ids)) {
+        set_post_thumbnail($post_id, $gallery_ids[0]);
+    }
+
+    $short_desc = 'Esperienza guidata tra sentieri vista mare, cantina storica a Ravello, degustazione vini DOC e pranzo tipico (Pacchetto Demo con tutte le sezioni attive per i test).';
+
+    // Campi base ACF esistenti
+    update_post_meta($post_id, 'Price', '145');
+    update_post_meta($post_id, 'Location', 'Costiera Amalfitana, Ravello, Amalfi');
+    update_post_meta($post_id, 'description', $short_desc);
+    update_post_meta($post_id, 'category', 'Esperienze Enogastronomiche');
+    update_post_meta($post_id, 'type', 'Incoming');
+    update_post_meta($post_id, 'Tags', 'Costiera, Vino, Trekking, Degustazione, Demo');
+
+    // Campi standard Packages Manager
+    update_post_meta($post_id, '_incan_subtitle', 'Dal Sentiero dei Limoni ai vigneti terrazzati tra storia, natura e gusto');
+    update_post_meta($post_id, '_incan_duration_hours', 4.5);
+    update_post_meta($post_id, '_incan_offer_status', 'auto');
+    update_post_meta($post_id, '_incan_valid_from', wp_date('Y-m-d'));
+    update_post_meta($post_id, '_incan_valid_to', wp_date('Y-m-d', strtotime('+120 days')));
+    update_post_meta($post_id, '_incan_schedule_label', 'Tutti i giorni · 09:30 & 15:00');
+    update_post_meta($post_id, '_incan_languages', array('Italiano', 'Inglese', 'Spagnolo', 'Francese'));
+    update_post_meta($post_id, '_incan_short_description', $short_desc);
+    update_post_meta($post_id, '_incan_program', '<h3>Programma Dettagliato</h3><p><strong>09:30 – Accoglienza e briefing:</strong> Incontro con la guida escursionistica certificata a Ravello e introduzione alla storia rurale della Costiera Amalfitana.</p><p><strong>10:15 – Trekking panoramico:</strong> Passeggiata lungo antiche mulattiere e terrazzamenti di limoni Sfusato Amalfitano con soste fotografiche sui belvedere.</p><p><strong>12:15 – Visita in cantina &amp; degustazione:</strong> Percorso tra i filari storici, degustazione guidata di 4 vini DOC locali e pranzo leggero con prodotti biologici km 0.</p><p><strong>14:00 – Rientro e saluti:</strong> Conclusione dell’esperienza con assistenza concierge IncanTour.</p>');
+
+    // Tutte le sezioni condizionali ABILITATE (= 1) per test completo
+    update_post_meta($post_id, '_incan_enable_participants', 1);
+    update_post_meta($post_id, '_incan_min_participants', 2);
+    update_post_meta($post_id, '_incan_max_participants', 8);
+
+    update_post_meta($post_id, '_incan_enable_difficulty', 1);
+    update_post_meta($post_id, '_incan_difficulty', 4);
+
+    update_post_meta($post_id, '_incan_enable_gallery', 1);
+    update_post_meta($post_id, '_incan_gallery_ids', $gallery_ids);
+
+    update_post_meta($post_id, '_incan_enable_map', 1);
+    update_post_meta($post_id, '_incan_map_address', 'Via San Giovanni del Toro 28, Ravello (SA), Costiera Amalfitana, Italia');
+    update_post_meta($post_id, '_incan_map_lat', '40.6489');
+    update_post_meta($post_id, '_incan_map_lng', '14.6128');
+
+    update_post_meta($post_id, '_incan_enable_included', 1);
+    update_post_meta($post_id, '_incan_included_items', array(
+        'Guida escursionistica certificata multilingue per tutta la durata',
+        'Visita guidata ai vigneti terrazzati e alla cantina storica',
+        'Degustazione di 4 etichette DOC della Costiera Amalfitana',
+        'Pranzo leggero con prodotti tipici locali a km 0',
+        'Polizza RC Lloyd’s Insurance e assistenza concierge IncanTour H24',
+    ));
+
+    update_post_meta($post_id, '_incan_enable_not_included', 1);
+    update_post_meta($post_id, '_incan_not_included_items', array(
+        'Trasferimento privato da/per hotel (selezionabile nei servizi extra)',
+        'Mance ed extra di carattere personale',
+        'Ingressi a ville o musei non espressamente indicati nel programma',
+    ));
+
+    update_post_meta($post_id, '_incan_enable_guidelines', 1);
+    update_post_meta($post_id, '_incan_guideline_items', array(
+        array('title' => 'Calzature e abbigliamento', 'text' => 'Indossare scarpe chiuse con suola antiscivolo, cappello e giacca antivento leggera.'),
+        array('title' => 'Allergie e intolleranze', 'text' => 'Segnalare opzioni vegetariane, vegane o senza glutine nel campo note al momento della prenotazione.'),
+        array('title' => 'Età e requisiti fisici', 'text' => 'Esperienza adatta a partecipanti dai 12 anni in su con buona mobilità su gradoni e sentieri.'),
+        array('title' => 'Condizioni meteo', 'text' => 'In caso di allerta meteo arancione/rossa la data viene riprogrammata gratuitamente.'),
+    ));
+
+    update_post_meta($post_id, '_incan_enable_extras', 1);
+    update_post_meta($post_id, '_incan_extra_services', array(
+        array(
+            'id'          => 'extra_' . $post_id . '_0',
+            'title'       => 'Transfer Privato A/R (Napoli o Sorrento)',
+            'description' => 'Auto o minivan Mercedes con autista dedicato',
+            'price'       => 60,
+        ),
+        array(
+            'id'          => 'extra_' . $post_id . '_1',
+            'title'       => 'Servizio Fotografico Privato (25 scatti)',
+            'description' => 'Fotografo professionista lungo i belvedere panoramici',
+            'price'       => 85,
+        ),
+        array(
+            'id'          => 'extra_' . $post_id . '_2',
+            'title'       => 'Degustazione Riserva / Sommelier Privato',
+            'description' => 'Quotazione personalizzata per gruppi privati o ricorrenze',
+            'price'       => 0,
+        ),
+    ));
+
+    $other_ids = get_posts(array(
+        'post_type'      => 'tour_package',
+        'post_status'    => 'publish',
+        'post__not_in'   => array($post_id),
+        'posts_per_page' => 3,
+        'fields'         => 'ids',
+    ));
+    update_post_meta($post_id, '_incan_related_tour_ids', array_map('intval', $other_ids));
+
+    return $post_id;
+}
+
 function incantour_render_stripe_settings_page() {
     if (!current_user_can('manage_options')) return;
+
+    if (isset($_POST['incan_create_sample_package']) && check_admin_referer('incan_create_sample_nonce')) {
+        $sample_id = incantour_create_full_sample_package();
+        if (!is_wp_error($sample_id) && $sample_id) {
+            $edit_url = get_edit_post_link($sample_id);
+            echo '<div class="notice notice-success"><p><strong>Pacchetto Demo Completo creato/aggiornato con successo (ID #' . intval($sample_id) . ')</strong> con tutte le sezioni attivate! <a class="button button-small" href="' . esc_url($edit_url) . '" style="margin-left:8px;">Apri nell’Editor</a></p></div>';
+        } else {
+            echo '<div class="notice notice-error"><p>Errore durante la creazione del pacchetto demo.</p></div>';
+        }
+    }
 
     if (isset($_POST['incan_save_stripe_settings']) && check_admin_referer('incan_stripe_settings_nonce')) {
         update_option('incantour_stripe_mode', sanitize_text_field(wp_unslash($_POST['incantour_stripe_mode'] ?? 'test')));
@@ -1034,6 +1198,15 @@ function incantour_render_stripe_settings_page() {
             </table>
             <p><button type="submit" name="incan_save_stripe_settings" class="button button-primary">Salva Impostazioni Stripe</button></p>
         </form>
+
+        <div style="max-width:720px;background:#fff;padding:24px;border:1px solid #cbd5e1;border-radius:8px;margin-top:20px;">
+            <h2 style="margin-top:0;color:#1b5e5f;">Pacchetto Demo Completo per Test (Tutte le Sezioni Attive)</h2>
+            <p style="margin-bottom:14px;">Crea o aggiorna automaticamente un pacchetto di prova in <strong>Tour Packages</strong> (<em>Costiera Amalfitana &amp; Degustazione in Vigna — Experience Completa (Demo)</em>) con <strong>tutti</strong> i campi e le sezioni condizionali abilitate: multi-località, partecipanti min/max, difficoltà 4/5 stelle, durata 4,5 ore, validità attiva, lingue, galleria foto, mappa Google, incluso/non incluso, linee guida, servizi extra a pagamento e pacchetti combinabili.</p>
+            <form method="post">
+                <?php wp_nonce_field('incan_create_sample_nonce'); ?>
+                <button type="submit" name="incan_create_sample_package" class="button button-secondary">Crea / Aggiorna Pacchetto Demo Completo (Test)</button>
+            </form>
+        </div>
     </div>
     <?php
 }
