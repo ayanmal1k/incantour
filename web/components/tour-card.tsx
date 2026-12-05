@@ -1,7 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { CalendarIcon, EyeIcon } from "@/components/ui/icons";
+import { CalendarIcon, EyeIcon, MapPinIcon, StarIcon } from "@/components/ui/icons";
+import {
+  evaluateTourAvailability,
+  getTourLocationsList,
+  getTourShortDescription,
+} from "@/lib/tours/availability";
 import type { Tour } from "@/lib/wordpress/types";
 
 function stripHtml(html: string): string {
@@ -44,11 +49,12 @@ export function TourCard({
   id = tour?.id,
   title = tour?.title?.rendered ? stripHtml(tour.title.rendered) : "Esperienza su misura",
   image = tour?.featuredImageUrl || "/assets/images/viaggi.jpg",
-  description = tour?.acf?.description
-    ? String(tour.acf.description)
-    : tour?.content?.rendered
-      ? stripHtml(tour.content.rendered)
-      : "",
+  description = (tour ? getTourShortDescription(tour) : "") ||
+    (tour?.acf?.description
+      ? String(tour.acf.description)
+      : tour?.content?.rendered
+        ? stripHtml(tour.content.rendered)
+        : ""),
   price = tour?.acf?.Price,
   type = (tour?.acf?.type as string) || "Tour",
   badge,
@@ -63,9 +69,13 @@ export function TourCard({
   const isIncoming = actualType === "incoming";
   const displayBadge = badge || type || "Tour";
 
+  const locations = tour ? getTourLocationsList(tour) : [];
+  const availability = tour ? evaluateTourAvailability(tour.offerConfig) : { isOpen: true, statusLabel: "Disponibile" };
+  const hasDifficulty = Boolean(tour?.offerConfig?.enable_difficulty && tour.offerConfig.difficulty);
+
   return (
     <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-lg transition-all duration-500 ease-in-out hover:-translate-y-2 hover:shadow-2xl">
-      {/* Image container: exactly h-64 in legacy */}
+      {/* Image container: h-64 */}
       <div className="relative h-64 w-full overflow-hidden bg-slate-200">
         <Image
           src={image}
@@ -75,29 +85,56 @@ export function TourCard({
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
         />
-        {/* Legacy subtle dark gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/15 to-transparent" />
 
-        {/* Type badge (top-left): cool gradient if incoming, warm if outgoing */}
+        {/* Type badge (top-left) */}
         <div
-          className={`absolute left-4 top-4 rounded-full px-3 py-1 text-sm font-semibold text-white shadow-sm ${
+          className={`absolute left-4 top-4 rounded-full px-3 py-1 text-xs sm:text-sm font-semibold text-white shadow-sm ${
             isIncoming ? "bg-gradient-cool" : "bg-gradient-warm"
           }`}
         >
           {displayBadge}
         </div>
 
-        {/* Price badge (top-right): bg-white/90 backdrop-blur-sm */}
+        {/* Price badge (top-right) */}
         {formattedPrice ? (
-          <div className="absolute right-4 top-4 rounded-full bg-white/90 px-4 py-2 backdrop-blur-sm shadow-sm">
+          <div className="absolute right-4 top-4 rounded-full bg-white/95 px-3.5 py-1.5 backdrop-blur-sm shadow-sm">
             <span className="font-bold text-[#E6A532] text-sm sm:text-base">{formattedPrice}</span>
           </div>
         ) : null}
+
+        {/* Bottom image strip: Location pills + Closed / Star Rating */}
+        {(locations.length > 0 || !availability.isOpen || hasDifficulty) && (
+          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
+            {locations.length > 0 ? (
+              <div className="inline-flex items-center gap-1 rounded-full bg-black/55 backdrop-blur-md px-2.5 py-1 text-[11px] font-semibold text-white truncate max-w-[65%]">
+                <MapPinIcon className="h-3 w-3 text-[#E6A532] shrink-0" />
+                <span className="truncate">{locations.slice(0, 2).join(", ")}</span>
+              </div>
+            ) : (
+              <span />
+            )}
+
+            {!availability.isOpen ? (
+              <span className="rounded-full bg-rose-600/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow">
+                Chiusa
+              </span>
+            ) : hasDifficulty && tour?.offerConfig ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-black/55 backdrop-blur-md px-2.5 py-1 text-[11px] font-bold text-white"
+                title={`Difficoltà ${tour.offerConfig.difficulty}/5`}
+              >
+                <StarIcon className="h-3 w-3 text-[#E6A532]" />
+                <span>{tour.offerConfig.difficulty}/5</span>
+              </span>
+            ) : null}
+          </div>
+        )}
       </div>
 
-      {/* Card body: p-6 */}
+      {/* Card body */}
       <div className="flex flex-1 flex-col p-6">
-        <h3 className="mb-4 text-xl font-bold text-gray-800 line-clamp-2 leading-snug">
+        <h3 className="mb-3 text-xl font-bold text-gray-800 line-clamp-2 leading-snug">
           {title}
         </h3>
 
@@ -119,13 +156,22 @@ export function TourCard({
             <span>{detailsLabel}</span>
           </Link>
 
-          <Link
-            href={bookHref}
-            className="flex-1 inline-flex items-center justify-center rounded-full bg-gradient-warm px-4 py-3 text-center text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:scale-105 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E6A532]"
-          >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            <span>{bookLabel}</span>
-          </Link>
+          {availability.isOpen ? (
+            <Link
+              href={bookHref}
+              className="flex-1 inline-flex items-center justify-center rounded-full bg-gradient-warm px-4 py-3 text-center text-sm font-semibold text-white shadow-sm transition-all duration-300 hover:scale-105 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E6A532]"
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              <span>{bookLabel}</span>
+            </Link>
+          ) : (
+            <Link
+              href={detailsHref}
+              className="flex-1 inline-flex items-center justify-center rounded-full bg-slate-200 px-4 py-3 text-center text-sm font-semibold text-slate-600 transition-all duration-300 hover:bg-slate-300"
+            >
+              <span>Non disponibile</span>
+            </Link>
+          )}
         </div>
       </div>
     </div>

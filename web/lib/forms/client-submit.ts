@@ -3,6 +3,7 @@ const WORDPRESS_BASE =
 
 export const formTargets = {
   booking: { base: "tourism", endpoint: "submit-booking" },
+  "booking-confirm": { base: "tourism", endpoint: "confirm-booking" },
   "gift-voucher": { base: "tourism", endpoint: "submit-gift-voucher" },
   donation: { base: "incantour", endpoint: "donation-request", fallback: "contact-request" },
   contact: { base: "incantour", endpoint: "contact-request", fallback: "wedding-request" },

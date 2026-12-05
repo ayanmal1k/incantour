@@ -452,7 +452,7 @@ export function SiteFooter() {
       </div>
 
       {/* Floating Language Switcher Widget (exact legacy positioning & style) */}
-      <div className="fixed bottom-6 right-24 z-40" ref={langMenuRef}>
+      <div className="fixed bottom-6 right-24 z-40 incantour-floating-widget" ref={langMenuRef}>
         <div className="relative">
           <button
             type="button"
@@ -521,7 +521,7 @@ export function SiteFooter() {
       </div>
 
       {/* Floating WhatsApp Widget (exact legacy styling & positioning) */}
-      <div className="fixed bottom-6 right-6 z-40">
+      <div className="fixed bottom-6 right-6 z-40 incantour-floating-widget">
         <a
           href="https://wa.me/393384357143"
           target="_blank"

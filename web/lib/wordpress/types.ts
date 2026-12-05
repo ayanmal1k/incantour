@@ -41,6 +41,61 @@ export type YoastHeadJson = {
   schema?: Record<string, unknown>;
 };
 
+export type ExtraServiceItem = {
+  id: string;
+  title: string;
+  description?: string;
+  price: number;
+};
+
+export type GuidelineItem = {
+  title?: string;
+  text: string;
+};
+
+export type GalleryImageItem = {
+  id?: number;
+  url: string;
+  alt?: string;
+};
+
+export type OfferStatus = "auto" | "open" | "closed";
+
+export type TourOfferConfig = {
+  subtitle?: string;
+  locations: string[];
+  enable_participants: boolean;
+  min_participants: number;
+  max_participants: number;
+  enable_difficulty: boolean;
+  difficulty: number;
+  duration_hours?: number | null;
+  offer_status: OfferStatus;
+  valid_from?: string;
+  valid_to?: string;
+  schedule_label?: string;
+  languages: string[];
+  short_description?: string;
+  enable_gallery: boolean;
+  gallery: GalleryImageItem[];
+  program?: string;
+  enable_map: boolean;
+  map_address?: string;
+  map_lat?: number | null;
+  map_lng?: number | null;
+  enable_included: boolean;
+  included: string[];
+  enable_not_included: boolean;
+  not_included: string[];
+  enable_guidelines: boolean;
+  guidelines: GuidelineItem[];
+  enable_extras: boolean;
+  extra_services: ExtraServiceItem[];
+  related_tour_ids: number[];
+  is_currently_open?: boolean;
+  availability_reason?: string;
+};
+
 export type WordPressEntity<TAcf extends Record<string, unknown> = Record<string, unknown>> = {
   id: number;
   slug: string;
@@ -51,6 +106,7 @@ export type WordPressEntity<TAcf extends Record<string, unknown> = Record<string
   content: RenderedField;
   excerpt: RenderedField;
   acf?: TAcf;
+  offer_config?: Partial<TourOfferConfig>;
   _embedded?: WordPressEmbedded;
   yoast_head_json?: YoastHeadJson;
   categories?: number[];
@@ -76,6 +132,7 @@ export type Tour = WordPressEntity<TourAcf> & {
   featuredImageUrl?: string;
   sanitizedContent: string;
   terms?: WordPressTerm[];
+  offerConfig: TourOfferConfig;
 };
 
 export type PostAcf = {

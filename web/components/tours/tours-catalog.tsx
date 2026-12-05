@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 
 import { TourCard } from "@/components/tour-card";
-import { GlobeIcon, PlaneArrivalIcon, PlaneDepartureIcon, SearchIcon } from "@/components/ui/icons";
+import { GlobeIcon, MapPinIcon, PlaneArrivalIcon, PlaneDepartureIcon, SearchIcon } from "@/components/ui/icons";
+import { getTourLocationsList, getTourShortDescription } from "@/lib/tours/availability";
 import type { Tour } from "@/lib/wordpress/types";
 
 function stripHtml(html: string): string {
@@ -18,6 +19,27 @@ type ToursCatalogProps = {
 export function ToursCatalog({ initialTours }: ToursCatalogProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState<"all" | "incoming" | "outgoing">("all");
+  const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+
+  // Extract unique locations across all tours (both tour_location taxonomy & legacy Location)
+  const availableLocations = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const tour of initialTours) {
+      for (const loc of getTourLocationsList(tour)) {
+        const key = loc.toLowerCase();
+        if (!map.has(key)) {
+          map.set(key, loc);
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b, "it"));
+  }, [initialTours]);
+
+  const toggleLocation = (loc: string) => {
+    setSelectedLocations((prev) =>
+      prev.includes(loc) ? prev.filter((item) => item !== loc) : [...prev, loc]
+    );
+  };
 
   const filteredTours = useMemo(() => {
     return initialTours.filter((tour) => {
@@ -29,28 +51,43 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
         }
       }
 
-      // 2. Search query filter
+      // 2. Multi-location filter (matches if tour belongs to any selected location)
+      if (selectedLocations.length > 0) {
+        const tourLocs = getTourLocationsList(tour).map((l) => l.toLowerCase());
+        const matchesAny = selectedLocations.some((sel) =>
+          tourLocs.includes(sel.toLowerCase())
+        );
+        if (!matchesAny) {
+          return false;
+        }
+      }
+
+      // 3. Search query filter
       if (searchTerm.trim()) {
         const query = searchTerm.toLowerCase().trim();
         const title = tour.title?.rendered ? stripHtml(tour.title.rendered).toLowerCase() : "";
-        const desc = tour.acf?.description
-          ? String(tour.acf.description).toLowerCase()
-          : tour.content?.rendered
-            ? stripHtml(tour.content.rendered).toLowerCase()
-            : "";
-        const location = tour.acf?.Location ? String(tour.acf.Location).toLowerCase() : "";
+        const desc = (
+          getTourShortDescription(tour) ||
+          (tour.content?.rendered ? stripHtml(tour.content.rendered) : "")
+        ).toLowerCase();
+        const locations = getTourLocationsList(tour).join(" ").toLowerCase();
         const tags = tour.acf?.Tags ? String(tour.acf.Tags).toLowerCase() : "";
 
-        return title.includes(query) || desc.includes(query) || location.includes(query) || tags.includes(query);
+        return (
+          title.includes(query) ||
+          desc.includes(query) ||
+          locations.includes(query) ||
+          tags.includes(query)
+        );
       }
 
       return true;
     });
-  }, [initialTours, selectedType, searchTerm]);
+  }, [initialTours, selectedType, selectedLocations, searchTerm]);
 
   return (
     <div>
-      {/* Search & Filter Container (Legacy overlapping design) */}
+      {/* Search & Filter Container */}
       <div className="relative z-10 mx-auto -mt-14 max-w-4xl px-4 sm:px-6">
         <div className="rounded-[20px] bg-white p-6 sm:p-8 shadow-[0_10px_30px_rgba(0,0,0,0.1)] border border-slate-100">
           {/* Search Input */}
@@ -71,19 +108,19 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
               <button
                 type="button"
                 onClick={() => setSearchTerm("")}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 hover:text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 hover:text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full cursor-pointer"
               >
                 Cancella
               </button>
             )}
           </div>
 
-          {/* Filter Buttons */}
+          {/* Type Filter Buttons */}
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => setSelectedType("all")}
-              className={`inline-flex items-center gap-2 rounded-full border-2 px-5 py-2.5 text-sm font-semibold transition-all duration-300 ${
+              className={`inline-flex items-center gap-2 rounded-full border-2 px-5 py-2.5 text-sm font-semibold transition-all duration-300 cursor-pointer ${
                 selectedType === "all"
                   ? "border-[#E6A532] bg-gradient-warm text-white shadow-md transform -translate-y-0.5"
                   : "border-slate-200 bg-white text-slate-600 hover:border-[#E6A532] hover:text-[#E6A532]"
@@ -96,7 +133,7 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
             <button
               type="button"
               onClick={() => setSelectedType("incoming")}
-              className={`inline-flex items-center gap-2 rounded-full border-2 px-5 py-2.5 text-sm font-semibold transition-all duration-300 ${
+              className={`inline-flex items-center gap-2 rounded-full border-2 px-5 py-2.5 text-sm font-semibold transition-all duration-300 cursor-pointer ${
                 selectedType === "incoming"
                   ? "border-[#1B5E5F] bg-gradient-cool text-white shadow-md transform -translate-y-0.5"
                   : "border-slate-200 bg-white text-slate-600 hover:border-[#1B5E5F] hover:text-[#1B5E5F]"
@@ -109,7 +146,7 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
             <button
               type="button"
               onClick={() => setSelectedType("outgoing")}
-              className={`inline-flex items-center gap-2 rounded-full border-2 px-5 py-2.5 text-sm font-semibold transition-all duration-300 ${
+              className={`inline-flex items-center gap-2 rounded-full border-2 px-5 py-2.5 text-sm font-semibold transition-all duration-300 cursor-pointer ${
                 selectedType === "outgoing"
                   ? "border-[#E6A532] bg-gradient-warm text-white shadow-md transform -translate-y-0.5"
                   : "border-slate-200 bg-white text-slate-600 hover:border-[#E6A532] hover:text-[#E6A532]"
@@ -119,6 +156,47 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
               <span>Outgoing</span>
             </button>
           </div>
+
+          {/* Multi-Location Filter Pills */}
+          {availableLocations.length > 0 && (
+            <div className="mt-5 pt-5 border-t border-slate-100">
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
+                  <MapPinIcon className="h-3.5 w-3.5 text-[#E6A532]" />
+                  <span>Località:</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedLocations([])}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                    selectedLocations.length === 0
+                      ? "bg-[#1B5E5F] text-white shadow-sm"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  Tutte
+                </button>
+                {availableLocations.map((loc) => {
+                  const active = selectedLocations.includes(loc);
+                  return (
+                    <button
+                      key={loc}
+                      type="button"
+                      onClick={() => toggleLocation(loc)}
+                      aria-pressed={active}
+                      className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                        active
+                          ? "border-[#E6A532] bg-amber-50 text-[#b45309] shadow-sm"
+                          : "border-slate-200 bg-white text-slate-600 hover:border-[#E6A532] hover:text-[#E6A532]"
+                      }`}
+                    >
+                      {loc}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -158,15 +236,16 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
               </div>
               <h3 className="text-xl font-bold text-slate-800 mb-2">Nessun tour trovato</h3>
               <p className="text-slate-600 mb-6 text-sm">
-                Prova a modificare i criteri di ricerca o esplora tutte le tipologie disponibili.
+                Prova a modificare i criteri di ricerca o esplora tutte le località e tipologie disponibili.
               </p>
               <button
                 type="button"
                 onClick={() => {
                   setSearchTerm("");
                   setSelectedType("all");
+                  setSelectedLocations([]);
                 }}
-                className="inline-flex items-center rounded-full bg-gradient-warm px-6 py-3 text-sm font-semibold text-white shadow-md hover:scale-105 transition-transform"
+                className="inline-flex items-center rounded-full bg-gradient-warm px-6 py-3 text-sm font-semibold text-white shadow-md hover:scale-105 transition-transform cursor-pointer"
               >
                 Reimposta filtri
               </button>
@@ -184,7 +263,7 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
               <Link
-                href="/contatti"
+                href="/disegna-il-tuo-viaggio"
                 className="rounded-full bg-gradient-warm px-8 py-3.5 text-base font-bold text-white shadow-gold hover:scale-105 transition-transform"
               >
                 Crea il tuo tour su misura
