@@ -3,8 +3,27 @@
 import React, { useMemo, useState } from "react";
 import { TourCard } from "@/components/tour-card";
 import { SearchIcon, PlaneIcon } from "@/components/ui/icons";
+import { useLiveToursFallback } from "@/lib/tours/use-live-tours";
 import type { TravelCategoryConfig } from "@/lib/travel-categories";
 import type { Tour } from "@/lib/wordpress/types";
+
+function matchesCategoryConfig(tour: Tour, config: TravelCategoryConfig): boolean {
+  const targetCat = (config.categoryName || config.toursSection.cardBadge || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  const keywords = config.toursSection.filterKeywords || [];
+  const tourCat = String(tour.acf?.category || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
+  if (targetCat && tourCat === targetCat) {
+    return true;
+  }
+
+  return Boolean(tourCat) && keywords.some((kw) => tourCat.includes(kw.toLowerCase()));
+}
 
 export function CategoryToursBrowser({
   allTours,
@@ -16,28 +35,17 @@ export function CategoryToursBrowser({
   const [searchTerm, setSearchTerm] = useState("");
   const [activeType, setActiveType] = useState<"all" | "incoming" | "outgoing">("all");
 
-  const keywords = useMemo(() => config.toursSection.filterKeywords || [], [config.toursSection.filterKeywords]);
+  const initialHasMatches = useMemo(
+    () => allTours.some((tour) => matchesCategoryConfig(tour, config)),
+    [allTours, config]
+  );
+  const resolvedTours = useLiveToursFallback(allTours, !initialHasMatches);
 
-  // Strictly filter by WordPress ACF category
-  const categoryTours = useMemo(() => {
-    const targetCat = (config.categoryName || config.toursSection.cardBadge || "")
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, " ");
-
-    return allTours.filter((tour) => {
-      const tourCat = String(tour.acf?.category || "")
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g, " ");
-
-      if (targetCat) {
-        return tourCat === targetCat;
-      }
-
-      return keywords.some((kw) => tourCat.includes(kw));
-    });
-  }, [allTours, config.categoryName, config.toursSection.cardBadge, keywords]);
+  // Filter by exact categoryName OR matching category keywords
+  const categoryTours = useMemo(
+    () => resolvedTours.filter((tour) => matchesCategoryConfig(tour, config)),
+    [resolvedTours, config]
+  );
 
   // Apply search query and type filters
   const visibleTours = useMemo(() => {

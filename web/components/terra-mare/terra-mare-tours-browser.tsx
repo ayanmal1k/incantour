@@ -3,7 +3,16 @@
 import React, { useMemo, useState } from "react";
 import { TourCard } from "@/components/tour-card";
 import { SearchIcon, PlaneIcon } from "@/components/ui/icons";
+import { useLiveToursFallback } from "@/lib/tours/use-live-tours";
 import type { Tour } from "@/lib/wordpress/types";
+
+function isTerraMareTour(tour: Tour): boolean {
+  const cat = String(tour.acf?.category || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+  return cat === "terra mare" || cat === "terramare";
+}
 
 export function TerraMareToursBrowser({
   allTours,
@@ -17,16 +26,14 @@ export function TerraMareToursBrowser({
   const [searchTerm, setSearchTerm] = useState("");
   const [activeType, setActiveType] = useState<"all" | "incoming" | "outgoing">("all");
 
+  const initialHasTerraMare = useMemo(() => allTours.some(isTerraMareTour), [allTours]);
+  const resolvedTours = useLiveToursFallback(allTours, !initialHasTerraMare);
+
   // Strictly filter for Terra Mare tours
-  const terraMareTours = useMemo(() => {
-    return allTours.filter((tour) => {
-      const cat = String(tour.acf?.category || "")
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g, " ");
-      return cat === "terra mare" || cat === "terramare";
-    });
-  }, [allTours]);
+  const terraMareTours = useMemo(
+    () => resolvedTours.filter(isTerraMareTour),
+    [resolvedTours]
+  );
 
   // Apply sub-type (experience / soggiorni) and search query
   const visibleTours = useMemo(() => {
