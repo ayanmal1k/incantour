@@ -53,7 +53,8 @@ function estimateReadingTime(text: string): string {
   return `${minutes} min di lettura`;
 }
 
-export const dynamicParams = false;
+export const dynamicParams = true;
+export const revalidate = 300;
 
 export async function generateStaticParams() {
   try {

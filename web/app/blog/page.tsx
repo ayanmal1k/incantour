@@ -6,7 +6,7 @@ import { BlogIdRedirect } from "@/components/blog/blog-id-redirect";
 import { getPosts } from "@/lib/wordpress/client";
 import { getSiteUrl } from "@/lib/site";
 
-export const dynamic = "force-static";
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Blog & Storie di Viaggio - IncanTour",

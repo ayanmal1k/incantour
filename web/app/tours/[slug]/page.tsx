@@ -42,7 +42,8 @@ function formatPrice(price?: string | number): string {
   return num.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
 }
 
-export const dynamicParams = false;
+export const dynamicParams = true;
+export const revalidate = 60;
 
 export async function generateStaticParams() {
   try {

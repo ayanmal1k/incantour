@@ -6,6 +6,7 @@ import Link from "next/link";
 import { TourCard } from "@/components/tour-card";
 import { GlobeIcon, MapPinIcon, PlaneArrivalIcon, PlaneDepartureIcon, SearchIcon } from "@/components/ui/icons";
 import { getTourLocationsList, getTourShortDescription } from "@/lib/tours/availability";
+import { useLiveToursFallback } from "@/lib/tours/use-live-tours";
 import type { Tour } from "@/lib/wordpress/types";
 
 function stripHtml(html: string): string {
@@ -20,11 +21,12 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedType, setSelectedType] = useState<"all" | "incoming" | "outgoing">("all");
   const [selectedLocations, setSelectedLocations] = useState<string[]>([]);
+  const resolvedTours = useLiveToursFallback(initialTours, initialTours.length === 0);
 
   // Extract unique locations across all tours (both tour_location taxonomy & legacy Location)
   const availableLocations = useMemo(() => {
     const map = new Map<string, string>();
-    for (const tour of initialTours) {
+    for (const tour of resolvedTours) {
       for (const loc of getTourLocationsList(tour)) {
         const key = loc.toLowerCase();
         if (!map.has(key)) {
@@ -33,7 +35,7 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
       }
     }
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b, "it"));
-  }, [initialTours]);
+  }, [resolvedTours]);
 
   const toggleLocation = (loc: string) => {
     setSelectedLocations((prev) =>
@@ -42,7 +44,7 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
   };
 
   const filteredTours = useMemo(() => {
-    return initialTours.filter((tour) => {
+    return resolvedTours.filter((tour) => {
       // 1. Type filter
       if (selectedType !== "all") {
         const tourType = (tour.acf?.type as string)?.toLowerCase() || "";
@@ -83,7 +85,7 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
 
       return true;
     });
-  }, [initialTours, selectedType, selectedLocations, searchTerm]);
+  }, [resolvedTours, selectedType, selectedLocations, searchTerm]);
 
   return (
     <div>
@@ -212,7 +214,7 @@ export function ToursCatalog({ initialTours }: ToursCatalogProps) {
             </p>
             <div className="mt-4 text-sm font-medium text-slate-500">
               Mostrando <span className="font-bold text-[#1B5E5F]">{filteredTours.length}</span> di{" "}
-              {initialTours.length} tour
+              {resolvedTours.length} tour
             </div>
           </div>
 
