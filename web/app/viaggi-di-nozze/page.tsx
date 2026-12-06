@@ -4,7 +4,7 @@ import { getSiteUrl, siteName } from "@/lib/site";
 import { travelCategoryConfigs } from "@/lib/travel-categories";
 import { getRelatedPosts, getTours } from "@/lib/wordpress/client";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 const config = travelCategoryConfigs["viaggi-di-nozze"];
 
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 export default async function ViaggiDiNozzePage() {
   const [tours, relatedNews] = await Promise.all([
-    getTours(50).catch((err) => {
+    getTours(100, 60).catch((err) => {
       console.error("Error fetching tours for viaggi-di-nozze:", err);
       return [];
     }),

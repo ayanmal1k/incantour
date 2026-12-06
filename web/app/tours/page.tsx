@@ -16,13 +16,13 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export default async function ToursPage() {
   let tours: Tour[] = [];
 
   try {
-    tours = await getTours(50);
+    tours = await getTours(100, 60);
   } catch (error) {
     console.error("Unable to fetch tours for /tours catalog:", error);
   }

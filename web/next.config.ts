@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "export",
   images: {
     unoptimized: true,
     remotePatterns: [
@@ -11,8 +10,7 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  /* redirects() is disabled during static export because Next.js static export does not support server redirects. */
-  /* async redirects() {
+  async redirects() {
     // Activate the remaining entries in lib/legacy-routes.ts only as their
     // destination routes are migrated. Redirecting them now would cause 404s.
     return [
@@ -352,7 +350,7 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
     ];
-  }, */
+  },
 };
 
 export default nextConfig;

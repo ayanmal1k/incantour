@@ -9,7 +9,7 @@ import { getSiteUrl, siteName } from "@/lib/site";
 import { getTours } from "@/lib/wordpress/client";
 import type { Tour } from "@/lib/wordpress/types";
 
-export const dynamic = "force-static";
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Prenota il Tuo Tour - IncanTour | Esperienze e Viaggi su Misura",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 export default async function PrenotaPage() {
   let tours: Tour[] = [];
   try {
-    tours = await getTours(50);
+    tours = await getTours(100);
   } catch (err) {
     console.error("Error retrieving tours for booking page:", err);
   }

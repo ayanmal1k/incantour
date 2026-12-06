@@ -3,7 +3,7 @@ import { TerraMareClientContent } from "@/components/terra-mare/terra-mare-clien
 import { getSiteUrl, siteName } from "@/lib/site";
 import { getRelatedPosts, getTours } from "@/lib/wordpress/client";
 
-export const revalidate = 300;
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "TerraMare Tour - Viaggi tra Terra e Mare in Campania | IncanTour",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
 export default async function TerraMareTourPage() {
   const [tours, relatedNews] = await Promise.all([
-    getTours(50).catch((err) => {
+    getTours(100, 60).catch((err) => {
       console.error("Error fetching tours for terra-mare-tour:", err);
       return [];
     }),
